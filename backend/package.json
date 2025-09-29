@@ -1,0 +1,32 @@
+{
+  "name": "momentumapp-backend",
+  "version": "1.0.0",
+  "description": "Backend service for MomentumApp built with Convex",
+  "private": true,
+  "scripts": {
+    "dev": "convex dev",
+    "deploy": "convex deploy",
+    "build": "convex build",
+    "start": "convex dev",
+    "lint": "convex lint",
+    "typecheck": "convex typecheck",
+    "test": "convex test",
+    "dashboard": "convex dashboard",
+    "logs": "convex logs"
+  },
+  "dependencies": {
+    "convex": "^1.27.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  },
+  "keywords": [
+    "convex",
+    "backend",
+    "realtime",
+    "database"
+  ],
+  "author": "MomentumApp Team",
+  "license": "MIT"
+}

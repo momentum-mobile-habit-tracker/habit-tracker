@@ -1,0 +1,26 @@
+{
+  "name": "momentumapp-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "start": "npm run start --workspace=frontend",
+    "start:frontend": "npm run start --workspace=frontend",
+    "start:backend": "npm run dev --workspace=backend",
+    "dev": "concurrently \"npm run start:backend\" \"npm run start:frontend\"",
+    "android": "npm run android --workspace=frontend",
+    "ios": "npm run ios --workspace=frontend",
+    "web": "npm run web --workspace=frontend",
+    "lint": "npm run lint --workspace=frontend",
+    "build": "npm run build --workspace=frontend",
+    "install:all": "npm install && npm install --workspace=frontend && npm install --workspace=backend"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+    
+
+  }
+}
