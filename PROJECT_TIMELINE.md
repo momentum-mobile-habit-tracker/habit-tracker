@@ -1,4 +1,4 @@
-# 🚀 MomentumApp - 2 Week Project Timeline
+# 🚀 MomentumApp Backend - 2 Week Project Timeline
 
 ## 📅 **Overall Timeline: 2 Weeks (14 Days)**
 
@@ -7,61 +7,64 @@
 ## 🎯 **WEEK 1: Foundation & Core Features**
 
 ### **Days 1-2: Project Setup & Authentication**
-**Team Focus:** Backend Developer 1 + Frontend Setup
+**Team Focus:** Backend Developer 1 + API Foundation
 
 #### **Backend Developer 1:**
-- [ ] Set up Convex project
-- [ ] Implement user authentication
-- [ ] Create user registration/login
+- [x] Set up Convex project
+- [x] Implement user authentication schema
+- [ ] Complete user registration/login functions
 - [ ] Add password reset functionality
+- [ ] Set up Convex Auth integration
 
-#### **Frontend (You):**
-- [ ] Fix import issues in frontend
-- [ ] Set up Convex client connection
-- [ ] Create authentication screens
-- [ ] Test frontend-backend connection
+#### **API Foundation:**
+- [x] Database schema design
+- [x] Basic CRUD operations
+- [ ] API endpoint documentation
+- [ ] Error handling and validation
 
 #### **Deliverables:**
 - Working authentication system
-- Frontend can connect to backend
-- Users can register and login
+- Complete user management API
+- API documentation
 
 ---
 
 ### **Days 3-4: Habit Management**
-**Team Focus:** Backend Developer 2 + Frontend Integration
+**Team Focus:** Backend Developer 2 + API Enhancement
 
 #### **Backend Developer 2:**
-- [ ] Implement habit CRUD operations
-- [ ] Add habit categories and templates
-- [ ] Create check-in system
+- [x] Implement habit CRUD operations
+- [x] Add habit categories and templates
+- [x] Create check-in system
 - [ ] Build streak calculation logic
+- [ ] Add habit sharing functionality
 
-#### **Frontend (You):**
-- [ ] Create habit management screens
-- [ ] Implement habit creation/editing
-- [ ] Add habit list and categories
-- [ ] Connect to backend APIs
+#### **API Enhancement:**
+- [x] Real-time habit updates
+- [ ] Advanced query optimization
+- [ ] Data validation and sanitization
+- [ ] Performance monitoring
 
 #### **Deliverables:**
-- Complete habit management system
-- Users can create and manage habits
-- Check-ins work correctly
+- Complete habit management API
+- Real-time data synchronization
+- Optimized database queries
 
 ---
 
-### **Day 5: Integration & Testing**
+### **Day 5: API Testing & Documentation**
 **Team Focus:** All Team Members
 
 #### **Tasks:**
-- [ ] Integrate frontend with backend
-- [ ] Test all functionality
+- [ ] Complete API testing
+- [ ] Test all endpoints
 - [ ] Fix any bugs
+- [ ] Complete API documentation
 - [ ] Prepare for Week 2 features
 
 #### **Deliverables:**
-- Working MVP with core features
-- All basic functionality tested
+- Working API with core features
+- All endpoints tested and documented
 - Ready for advanced features
 
 ---
@@ -69,46 +72,48 @@
 ## 🎯 **WEEK 2: Advanced Features & Polish**
 
 ### **Days 6-7: Analytics & Progress Tracking**
-**Team Focus:** Backend Developer 1 + Frontend Enhancement
+**Team Focus:** Backend Developer 1 + API Enhancement
 
 #### **Backend Developer 1:**
 - [ ] Implement analytics functions
 - [ ] Create weekly/monthly reports
 - [ ] Add progress tracking
 - [ ] Build achievement system
+- [ ] Add data aggregation functions
 
-#### **Frontend (You):**
-- [ ] Create analytics dashboard
-- [ ] Add progress visualization
-- [ ] Implement streak displays
-- [ ] Add achievement notifications
+#### **API Enhancement:**
+- [ ] Analytics endpoints
+- [ ] Report generation
+- [ ] Data visualization APIs
+- [ ] Performance optimization
 
 #### **Deliverables:**
-- Complete analytics system
-- Beautiful progress tracking
-- User insights and reports
+- Complete analytics API
+- Report generation system
+- Data insights endpoints
 
 ---
 
 ### **Days 8-9: Reminders & Notifications**
-**Team Focus:** Backend Developer 2 + Frontend Polish
+**Team Focus:** Backend Developer 2 + API Polish
 
 #### **Backend Developer 2:**
 - [ ] Implement reminder system
 - [ ] Add notification scheduling
 - [ ] Create quiet hours functionality
 - [ ] Build snooze logic
+- [ ] Add external notification services
 
-#### **Frontend (You):**
-- [ ] Create reminder settings
-- [ ] Add notification preferences
-- [ ] Implement quiet hours UI
-- [ ] Polish user experience
+#### **API Polish:**
+- [ ] Reminder management endpoints
+- [ ] Notification preferences API
+- [ ] Scheduling algorithms
+- [ ] Error handling improvements
 
 #### **Deliverables:**
-- Complete reminder system
-- User-friendly notification settings
-- Polished UI/UX
+- Complete reminder API
+- Notification scheduling system
+- Robust error handling
 
 ---
 

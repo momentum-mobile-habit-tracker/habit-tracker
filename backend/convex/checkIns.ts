@@ -1,10 +1,6 @@
 import { v } from "convex/values";
-import { mutation, query } from "../_generated/server";
-
-/**
- * Check-ins and Streak Management
- * Following Convex patterns with Week 22 learnings
- */
+import { mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
 
 export const getCheckInsByUser = query({
   args: { userId: v.id("users") },
@@ -20,7 +16,7 @@ export const getCheckInsByUser = query({
 export const getCheckInsByDate = query({
   args: { 
     userId: v.id("users"),
-    date: v.string() // YYYY-MM-DD format
+    date: v.string()
   },
   handler: async (ctx, args) => {
     return await ctx.db
@@ -50,12 +46,11 @@ export const logCheckIn = mutation({
     habitId: v.id("habits"),
     userId: v.id("users"),
     date: v.string(),
-    status: v.string(), // "completed", "skipped", "late"
+    status: v.string(),
     notes: v.optional(v.string()),
     mood: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    // Check if check-in already exists
     const existingCheckIn = await ctx.db
       .query("checkIns")
       .withIndex("by_habit_date", (q) => 
@@ -65,15 +60,14 @@ export const logCheckIn = mutation({
 
     let checkInId;
     if (existingCheckIn) {
-      // Update existing check-in
-      checkInId = await ctx.db.patch(existingCheckIn._id, {
+      await ctx.db.patch(existingCheckIn._id, {
         status: args.status,
         completedAt: args.status === "completed" ? Date.now() : undefined,
         notes: args.notes,
         mood: args.mood,
       });
+      checkInId = existingCheckIn._id;
     } else {
-      // Create new check-in
       checkInId = await ctx.db.insert("checkIns", {
         habitId: args.habitId,
         userId: args.userId,
@@ -86,8 +80,7 @@ export const logCheckIn = mutation({
       });
     }
 
-    // Update streak after check-in
-    await ctx.runMutation("streaks:updateStreak", {
+    await ctx.scheduler.runAfter(0, internal.streaks.updateStreak, {
       habitId: args.habitId,
       userId: args.userId,
       status: args.status,

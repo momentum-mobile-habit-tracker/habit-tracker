@@ -1,38 +1,30 @@
-# 🚀 MomentumApp - Habit Tracking App
+# 🚀 MomentumApp - Backend API
 
-A simple, focused mobile habit tracker that helps users build consistency. Built with React Native/Expo and Convex backend.
+A robust backend API for a habit tracking application. Built with Convex for real-time data synchronization and scalable architecture.
 
-## 📱 **Features**
+## 🎯 **Core Features**
 
-- 🔐 **User Authentication** - Secure sign-in and registration
-- ➕ **Habit Management** - Create, edit, and organize habits
-- 🔥 **Daily Check-ins** - Track daily progress with streaks
-- 📊 **Progress Analytics** - Weekly insights and success rates
-- ⏰ **Smart Reminders** - Timely notifications with quiet hours
-- 📈 **Streak Tracking** - Build consistency with streak counters
+- 🔐 **User Authentication** - Secure user management and sessions
+- ➕ **Habit Management** - Complete CRUD operations for habits
+- 🔥 **Daily Check-ins** - Track daily progress with real-time updates
+- 📊 **Progress Analytics** - Comprehensive reporting and insights
+- ⏰ **Smart Reminders** - Notification scheduling and management
+- 📈 **Streak Tracking** - Advanced streak calculation and recovery
 
 ## 🛠️ **Tech Stack**
 
-- **Frontend:** React Native, Expo, TypeScript
-- **Backend:** Convex (real-time database)
-- **Navigation:** Expo Router
-- **State Management:** Convex React hooks
-- **UI:** Custom themed components
+- **Backend:** Convex (real-time database and API)
+- **Database:** Convex Schema with optimized indexing
+- **Authentication:** Convex Auth integration
+- **Real-time:** WebSocket connections for live updates
+- **Language:** TypeScript for type safety
 
 ## 🚀 **Quick Start**
 
 ### **Prerequisites:**
 - Node.js (v18 or higher)
 - npm or yarn
-- Expo CLI
 - Convex CLI
-
-### **Frontend Setup:**
-```bash
-cd frontend
-npm install
-npm run start
-```
 
 ### **Backend Setup:**
 ```bash
@@ -41,19 +33,28 @@ npm install
 npx convex dev
 ```
 
+### **Development:**
+```bash
+# Start the development server
+npm run dev
+
+# Or from root directory
+npm start
+```
+
 ## 📁 **Project Structure**
 
 ```
 MomentumApp/
-├── frontend/              # React Native/Expo app
-│   ├── app/              # App screens and navigation
-│   ├── components/       # Reusable UI components
-│   ├── lib/             # Utilities and hooks
-│   └── assets/          # Images and static files
 ├── backend/              # Convex backend
 │   ├── convex/          # Database schema and functions
-│   └── functions/       # API endpoints
-└── docs/                # Project documentation
+│   │   ├── functions/   # API endpoints and business logic
+│   │   ├── schema.ts    # Database schema definition
+│   │   └── _generated/  # Auto-generated Convex files
+│   ├── package.json     # Backend dependencies
+│   └── README.md        # Backend documentation
+├── package.json         # Root workspace configuration
+└── README.md           # Project documentation
 ```
 
 ## 👥 **Team Development**
@@ -63,23 +64,22 @@ MomentumApp/
 - **Week 2:** Advanced features and polish
 
 ### **Team Roles:**
-- **Frontend Developer:** React Native/Expo app
 - **Backend Developer 1:** Authentication and user management
 - **Backend Developer 2:** Habit management and check-ins
+- **API Developer:** Analytics and reporting features
 
 ## 📋 **Development Setup**
-
-### **For Frontend:**
-1. Clone repository
-2. `cd frontend`
-3. `npm install`
-4. `npm run start`
 
 ### **For Backend:**
 1. Clone repository
 2. `cd backend`
 3. `npm install`
 4. `npx convex dev`
+
+### **For Root Development:**
+1. Clone repository
+2. `npm install`
+3. `npm start` (starts backend development server)
 
 ## 🎯 **Key Features**
 
@@ -101,23 +101,7 @@ MomentumApp/
 - Streak milestones
 - Achievement system
 
-## 📱 **Screens**
-
-- **Today** - Daily habits and check-ins
-- **Habits** - Habit management
-- **Progress** - Analytics and insights
-- **Settings** - User preferences
-
 ## 🔧 **Development Commands**
-
-### **Frontend:**
-```bash
-npm run start        # Start development server
-npm run android      # Run on Android
-npm run ios          # Run on iOS
-npm run web          # Run on web
-npm run build        # Build for production
-```
 
 ### **Backend:**
 ```bash
@@ -126,12 +110,19 @@ npm run deploy       # Deploy to production
 npm run test         # Run tests
 ```
 
+### **Root:**
+```bash
+npm start            # Start backend development
+npm run dev          # Start backend development
+npm install          # Install all dependencies
+```
+
 ## 📚 **Documentation**
 
 - [Project Timeline](PROJECT_TIMELINE.md) - 2-week development plan
-- [Frontend Plan](FRONTEND_PLAN.md) - Frontend development guide
 - [Backend Setup](backend/SETUP_GUIDE.md) - Backend development guide
-- [Team Assignments](backend/TEAM_ASSIGNMENTS.md) - Team task breakdown
+- [Convex Tasks](backend/CONVEX_TASKS.md) - Backend task breakdown
+- [API Documentation](backend/README.md) - API reference and examples
 
 ## 🤝 **Contributing**
 
@@ -149,11 +140,11 @@ npm run test         # Run tests
 
 ## 🎯 **Project Goals**
 
-- Build a production-ready habit tracking app
-- Learn modern React Native development
-- Practice team collaboration
-- Create a useful product for users
+- Build a production-ready backend API for habit tracking
+- Learn modern Convex development patterns
+- Practice team collaboration on backend systems
+- Create a scalable and maintainable API
 
 ---
 
-**Ready to start building? Check out the project timeline and team assignments! 🚀**
+**Ready to start building? Check out the project timeline and backend tasks! 🚀**

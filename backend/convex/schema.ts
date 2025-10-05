@@ -1,7 +1,10 @@
 import { defineSchema, defineTable } from "convex/server";
+import { authTables } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 
 export default defineSchema({
+  
+  
   // 🔐 User Management
   users: defineTable({
     email: v.string(),
@@ -24,7 +27,7 @@ export default defineSchema({
     title: v.string(),
     description: v.optional(v.string()),
     category: v.string(),
-    frequency: v.string(), // "daily", "weekly", "custom"
+    frequency: v.string(),
     frequencyValue: v.number(),
     reminderTimes: v.array(v.string()),
     isActive: v.boolean(),
@@ -43,11 +46,11 @@ export default defineSchema({
   checkIns: defineTable({
     habitId: v.id("habits"),
     userId: v.id("users"),
-    date: v.string(), // YYYY-MM-DD
-    status: v.string(), // "completed", "skipped", "late"
+    date: v.string(),
+    status: v.string(),
     completedAt: v.optional(v.number()),
     notes: v.optional(v.string()),
-    mood: v.optional(v.string()), // "great", "good", "okay", "struggled"
+    mood: v.optional(v.string()),
     createdAt: v.number(),
   }).index("by_habit", ["habitId"])
     .index("by_user_date", ["userId", "date"])
@@ -65,7 +68,7 @@ export default defineSchema({
     milestones: v.array(v.object({
       days: v.number(),
       achievedAt: v.number(),
-      type: v.string(), // "week", "month", "custom"
+      type: v.string(),
     })),
     updatedAt: v.number(),
   }).index("by_habit", ["habitId"])
@@ -76,27 +79,37 @@ export default defineSchema({
   reminders: defineTable({
     userId: v.id("users"),
     habitId: v.id("habits"),
-    time: v.string(), // "09:00"
-    daysOfWeek: v.array(v.number()), // [1,2,3,4,5]
+    time: v.string(),
+    daysOfWeek: v.array(v.number()),
     isEnabled: v.boolean(),
-    settings: v.object({
-      quietHoursStart: v.optional(v.string()),
-      quietHoursEnd: v.optional(v.string()),
-      snoozeMinutes: v.number(),
-      sound: v.string(),
-      vibration: v.boolean(),
-    }),
+    quietHoursStart: v.optional(v.string()),
+    quietHoursEnd: v.optional(v.string()),
+    snoozeMinutes: v.number(),
     createdAt: v.number(),
-    updatedAt: v.number(),
   }).index("by_user", ["userId"])
     .index("by_habit", ["habitId"])
     .index("by_time", ["time"]),
 
+  // 📈 Weekly Reports
+  weeklyReports: defineTable({
+    userId: v.id("users"),
+    weekStart: v.string(),
+    weekEnd: v.string(),
+    totalHabits: v.number(),
+    completedHabits: v.number(),
+    successRate: v.number(),
+    bestTimeOfDay: v.optional(v.string()),
+    totalStreaks: v.number(),
+    newStreaks: v.number(),
+    createdAt: v.number(),
+  }).index("by_user_week", ["userId", "weekStart"])
+    .index("by_user", ["userId"]),
+
   // 📈 Analytics
   analytics: defineTable({
     userId: v.id("users"),
-    type: v.string(), // "weekly", "monthly", "yearly"
-    period: v.string(), // "2024-W01", "2024-01", "2024"
+    type: v.string(),
+    period: v.string(),
     data: v.object({
       totalHabits: v.number(),
       completedHabits: v.number(),
@@ -114,7 +127,7 @@ export default defineSchema({
   // 🏆 Achievements
   achievements: defineTable({
     userId: v.id("users"),
-    type: v.string(), // "streak", "consistency", "milestone"
+    type: v.string(),
     title: v.string(),
     description: v.string(),
     icon: v.string(),

@@ -1,10 +1,5 @@
 import { v } from "convex/values";
-import { mutation, query } from "../_generated/server";
-
-/**
- * Streak Management with Convex patterns
- * Real-time streak updates and calculations
- */
+import { mutation, query, internalMutation } from "./_generated/server";
 
 export const getStreaksByUser = query({
   args: { userId: v.id("users") },
@@ -26,7 +21,7 @@ export const getStreakByHabit = query({
   },
 });
 
-export const updateStreak = mutation({
+export const updateStreak = internalMutation({
   args: {
     habitId: v.id("habits"),
     userId: v.id("users"),
@@ -40,8 +35,7 @@ export const updateStreak = mutation({
       .first();
 
     if (!streak) {
-      // Create new streak record
-      streak = await ctx.db.insert("streaks", {
+      const newStreakId = await ctx.db.insert("streaks", {
         habitId: args.habitId,
         userId: args.userId,
         currentStreak: 0,
@@ -49,6 +43,9 @@ export const updateStreak = mutation({
         milestones: [],
         updatedAt: Date.now(),
       });
+      
+      streak = await ctx.db.get(newStreakId);
+      if (!streak) return;
     }
 
     const today = new Date(args.date);
@@ -61,16 +58,16 @@ export const updateStreak = mutation({
     let newMilestones = [...streak.milestones];
 
     if (args.status === "completed") {
-      // Check if this continues the streak
       if (streak.lastCheckInDate === yesterdayStr || streak.lastCheckInDate === args.date) {
         newCurrentStreak = streak.currentStreak + 1;
+      } else if (!streak.lastCheckInDate) {
+        newCurrentStreak = 1;
       } else {
-        newCurrentStreak = 1; // Start new streak
+        newCurrentStreak = 1;
       }
       
       newLongestStreak = Math.max(newLongestStreak, newCurrentStreak);
 
-      // Check for milestones
       const milestoneDays = [7, 14, 30, 60, 90, 180, 365];
       for (const days of milestoneDays) {
         if (newCurrentStreak === days && !newMilestones.some(m => m.days === days)) {
@@ -82,7 +79,6 @@ export const updateStreak = mutation({
         }
       }
     } else if (args.status === "skipped" || args.status === "late") {
-      // Streak is broken
       newCurrentStreak = 0;
     }
 

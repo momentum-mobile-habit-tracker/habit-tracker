@@ -1,7 +1,5 @@
 import { v } from "convex/values";
-import { mutation, query } from "../_generated/server";
-
-// ⏰ Reminders and Notifications
+import { mutation, query } from "./_generated/server";
 
 export const getRemindersByUser = query({
   args: { userId: v.id("users") },
@@ -27,10 +25,10 @@ export const createReminder = mutation({
   args: {
     userId: v.id("users"),
     habitId: v.id("habits"),
-    time: v.string(), // "09:00"
-    daysOfWeek: v.array(v.number()), // [1,2,3,4,5] for weekdays
-    quietHoursStart: v.optional(v.string()), // "22:00"
-    quietHoursEnd: v.optional(v.string()), // "07:00"
+    time: v.string(),
+    daysOfWeek: v.array(v.number()),
+    quietHoursStart: v.optional(v.string()),
+    quietHoursEnd: v.optional(v.string()),
     snoozeMinutes: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
@@ -84,19 +82,18 @@ export const getActiveReminders = query({
 
 export const getRemindersForTime = query({
   args: {
-    time: v.string(), // "09:00"
-    dayOfWeek: v.number(), // 0-6 (Sunday-Saturday)
+    time: v.string(),
+    dayOfWeek: v.number(),
   },
   handler: async (ctx, args) => {
-    return await ctx.db
+    const allReminders = await ctx.db
       .query("reminders")
-      .filter((q) => 
-        q.and(
-          q.eq(q.field("time"), args.time),
-          q.eq(q.field("isEnabled"), true),
-          q.eq(q.field("daysOfWeek"), args.dayOfWeek)
-        )
-      )
+      .withIndex("by_time", (q) => q.eq("time", args.time))
+      .filter((q) => q.eq(q.field("isEnabled"), true))
       .collect();
+
+    return allReminders.filter(reminder => 
+      reminder.daysOfWeek.includes(args.dayOfWeek)
+    );
   },
 });
