@@ -1,5 +1,4 @@
 import { defineSchema, defineTable } from "convex/server";
-import { authTables } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 
 export default defineSchema({
@@ -9,6 +8,7 @@ export default defineSchema({
   users: defineTable({
     email: v.string(),
     name: v.string(),
+    passwordHash: v.string(),
     avatar: v.optional(v.string()),
     timezone: v.string(),
     preferences: v.optional(v.object({
