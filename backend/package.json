@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "convex dev",
     "deploy": "convex deploy",
-    "build": "convex build",
     "start": "convex dev",
     "lint": "convex lint",
     "typecheck": "convex typecheck",
@@ -20,6 +19,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "bcryptjs": "^3.0.2",
     "convex": "^1.27.3",
+    "expo-server-sdk": "^4.0.0",
     "jsonwebtoken": "^9.0.2"
   },
   "devDependencies": {

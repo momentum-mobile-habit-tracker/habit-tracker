@@ -97,3 +97,10 @@ export const getRemindersForTime = query({
     );
   },
 });
+
+export const getReminder = query({
+  args: { reminderId: v.id("reminders") },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.reminderId);
+  },
+});

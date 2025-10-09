@@ -16,6 +16,7 @@ export default defineSchema({
       notifications: v.boolean(),
       language: v.string(),
     })),
+    pushTokens: v.optional(v.array(v.string())),
     createdAt: v.number(),
     updatedAt: v.number(),
     lastLoginAt: v.optional(v.number()),
