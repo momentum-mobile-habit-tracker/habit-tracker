@@ -3,7 +3,11 @@ import { View, Text, StyleSheet, TextInput, TouchableOpacity, Alert } from 'reac
 import { useMutation } from 'convex/react';
 import { api } from '../convex/_generated/api';
 
-export default function LoginScreen({ onLogin }: { onLogin: (userId: string, token: string) => void }) {
+export default function LoginScreen({ 
+  onLogin 
+}: { 
+  onLogin: (userId: string, token: string, name: string) => void 
+}) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -39,7 +43,7 @@ export default function LoginScreen({ onLogin }: { onLogin: (userId: string, tok
         result = await login({ email, password });
       }
 
-      onLogin(result.userId, result.token);
+      onLogin(result.userId, result.token, result.user.name);
     } catch (error) {
       Alert.alert('Error', error instanceof Error ? error.message : 'Authentication failed');
     } finally {

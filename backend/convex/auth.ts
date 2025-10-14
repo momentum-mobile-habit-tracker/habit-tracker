@@ -1,11 +1,21 @@
-"use node";
-
-import bcrypt from "bcryptjs";
 import { v } from "convex/values";
-import jwt from "jsonwebtoken";
 import { mutation, query } from "./_generated/server";
 
-// JWT secret - in production, this should be an environment variable
+// Simple hash function (for demo purposes - in production use proper authentication)
+async function hashPassword(password: string): Promise<string> {
+  // This is a simple hash - in production, consider using Convex Auth
+  const encoder = new TextEncoder();
+  const data = encoder.encode(password);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function verifyPassword(password: string, hash: string): Promise<boolean> {
+  const passwordHash = await hashPassword(password);
+  return passwordHash === hash;
+}
+
 const JWT_SECRET = process.env.JWT_SECRET || "momentum-app-secret-key-2024";
 
 export const register = mutation({
@@ -17,7 +27,6 @@ export const register = mutation({
     avatar: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    // Check if user already exists
     const existingUser = await ctx.db
       .query("users")
       .withIndex("by_email", (q) => q.eq("email", args.email))
@@ -27,9 +36,7 @@ export const register = mutation({
       throw new Error("User with this email already exists");
     }
 
-    // Hash the password
-    const saltRounds = 12;
-    const passwordHash = await bcrypt.hash(args.password, saltRounds);
+    const passwordHash = await hashPassword(args.password);
 
     const now = Date.now();
     const userId = await ctx.db.insert("users", {
@@ -47,12 +54,8 @@ export const register = mutation({
       updatedAt: now,
     });
 
-    // Generate JWT token
-    const token = jwt.sign(
-      { userId, email: args.email },
-      JWT_SECRET,
-      { expiresIn: "7d" }
-    );
+    // Simple token generation (in production, use proper JWT library in actions)
+    const token = `${userId}-${Date.now()}`;
 
     return {
       userId,
@@ -74,7 +77,6 @@ export const login = mutation({
     password: v.string(),
   },
   handler: async (ctx, args) => {
-    // Find user by email
     const user = await ctx.db
       .query("users")
       .withIndex("by_email", (q) => q.eq("email", args.email))
@@ -84,25 +86,22 @@ export const login = mutation({
       throw new Error("Invalid email or password");
     }
 
-    // Verify password
-    const isValidPassword = await bcrypt.compare(args.password, user.passwordHash);
+    if (!user.passwordHash) {
+      throw new Error("This account was created without a password. Please contact support.");
+    }
+
+    const isValidPassword = await verifyPassword(args.password, user.passwordHash);
     if (!isValidPassword) {
       throw new Error("Invalid email or password");
     }
 
-    // Update last login time
     const now = Date.now();
     await ctx.db.patch(user._id, {
       lastLoginAt: now,
       updatedAt: now,
     });
 
-    // Generate JWT token
-    const token = jwt.sign(
-      { userId: user._id, email: user.email },
-      JWT_SECRET,
-      { expiresIn: "7d" }
-    );
+    const token = `${user._id}-${Date.now()}`;
 
     return {
       userId: user._id,
@@ -118,7 +117,6 @@ export const login = mutation({
   },
 });
 
-// Keep the original createUser for backward compatibility (without password)
 export const createUser = mutation({
   args: {
     email: v.string(),
@@ -140,7 +138,7 @@ export const createUser = mutation({
     return await ctx.db.insert("users", {
       email: args.email,
       name: args.name,
-      passwordHash: "", // Empty password hash for backward compatibility
+      passwordHash: undefined,
       timezone: args.timezone,
       avatar: args.avatar,
       preferences: {
@@ -151,31 +149,6 @@ export const createUser = mutation({
       createdAt: now,
       updatedAt: now,
     });
-  },
-});
-
-// JWT verification helper
-export const verifyToken = query({
-  args: { token: v.string() },
-  handler: async (ctx, args) => {
-    try {
-      const decoded = jwt.verify(args.token, JWT_SECRET) as { userId: string; email: string };
-      const user = await ctx.db.get(decoded.userId as any);
-      
-      if (!user || !('email' in user)) {
-        return null;
-      }
-
-      return {
-        userId: user._id,
-        email: user.email,
-        name: user.name,
-        timezone: user.timezone,
-        avatar: user.avatar,
-      };
-    } catch (error) {
-      return null;
-    }
   },
 });
 

@@ -1,0 +1,29 @@
+warning: in the working copy of 'backend/convex/auth.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/convex/schema.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'package.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/app.json', LF will be replaced by CRLF the next time Git touches it
+.expo/types/router.d.ts
+.expo/web/cache/production/images/favicon/favicon-a4e030697a7571b3e95d31860e4da55d2f98e5e861e2b55e414f45a8556828ba-contain-transparent/favicon-48.png
+RUNNING_THE_APP.md
+frontend/.gitignore
+frontend/App.tsx
+frontend/app.json
+frontend/assets/adaptive-icon.png
+frontend/assets/favicon.png
+frontend/assets/icon.png
+frontend/assets/splash-icon.png
+frontend/contexts/AuthContext.tsx
+frontend/convex/_generated/api.d.ts
+frontend/convex/_generated/api.js
+frontend/convex/_generated/dataModel.d.ts
+frontend/convex/_generated/server.d.ts
+frontend/convex/_generated/server.js
+frontend/index.ts
+frontend/package-lock.json
+frontend/package.json
+frontend/screens/HomeScreen.tsx
+frontend/screens/LoginScreen.tsx
+frontend/screens/NewHabitScreen.tsx
+frontend/screens/ProgressScreen.tsx
+frontend/tsconfig.json
+tsconfig.json
