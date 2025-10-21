@@ -57,6 +57,7 @@ export const createHabit = mutation({
       color: v.string(),
       icon: v.string(),
       tags: v.array(v.string()),
+      duration: v.optional(v.number()), // ✅ Added duration field
     })),
   },
   handler: async (ctx, args) => {
@@ -95,6 +96,7 @@ export const updateHabit = mutation({
       color: v.string(),
       icon: v.string(),
       tags: v.array(v.string()),
+      duration: v.optional(v.number()), // ✅ Added duration field
     })),
   },
   handler: async (ctx, args) => {

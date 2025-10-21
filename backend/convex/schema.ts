@@ -36,6 +36,7 @@ export default defineSchema({
       color: v.string(),
       icon: v.string(),
       tags: v.array(v.string()),
+      duration: v.optional(v.number()),
     })),
     createdAt: v.number(),
     updatedAt: v.number(),

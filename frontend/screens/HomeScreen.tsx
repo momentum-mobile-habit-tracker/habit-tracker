@@ -1,13 +1,23 @@
-import React, { useState, useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, TextInput, Switch } from 'react-native';
-import { useQuery, useMutation } from 'convex/react';
+import { useMutation, useQuery } from 'convex/react';
+import * as ImagePicker from 'expo-image-picker';
+import React, { useMemo, useState } from 'react';
+import { Alert, Image, Modal, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { api } from '../convex/_generated/api';
 import { Id } from '../convex/_generated/dataModel';
 
-export default function HomeScreen({ userId, userName }: { userId: Id<"users">; userName?: string }) {
+export default function HomeScreen({ 
+  userId, 
+  userName,
+  onLogout 
+}: { 
+  userId: Id<"users">; 
+  userName?: string;
+  onLogout: () => void;
+}) {
   const [showNewHabit, setShowNewHabit] = useState(false);
   const [showProgress, setShowProgress] = useState(false);
   const [showCheckInModal, setShowCheckInModal] = useState(false);
+  const [showReminderModal, setShowReminderModal] = useState(false);
   const [selectedHabit, setSelectedHabit] = useState<any>(null);
   const [newHabitTitle, setNewHabitTitle] = useState('');
   const [newHabitIcon, setNewHabitIcon] = useState('🧘');
@@ -16,13 +26,20 @@ export default function HomeScreen({ userId, userName }: { userId: Id<"users">; 
   const [goalAmount, setGoalAmount] = useState('');
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [selectedDays, setSelectedDays] = useState<number[]>([1, 2, 3, 4, 5, 6, 0]);
+  const [reminderTime, setReminderTime] = useState('09:00');
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [habitDuration, setHabitDuration] = useState('5');
   
   const habits = useQuery(api.habits.getActiveHabitsByUser, { userId });
   const todayCheckIns = useQuery(api.checkIns.getTodayCheckIns, { userId });
   const allCheckIns = useQuery(api.checkIns.getCheckInsByUser, { userId });
   const streaks = useQuery(api.streaks.getStreaksByUser, { userId });
+  const user = useQuery(api.users.getUser, { userId });
   const logCheckIn = useMutation(api.checkIns.logCheckIn);
   const createHabit = useMutation(api.habits.createHabit);
+  const createReminder = useMutation(api.reminders.createReminder);
+  const updateUser = useMutation(api.users.updateUser);
 
   const currentDate = new Date();
   const todayStr = currentDate.toISOString().split('T')[0];
@@ -72,11 +89,35 @@ export default function HomeScreen({ userId, userName }: { userId: Id<"users">; 
       };
     });
 
-    const totalPoints = allCheckIns.filter(
+    const completedCheckIns = allCheckIns.filter(
       ci => ci.status === 'completed' && last7Days.includes(ci.date)
-    ).length * 10;
+    );
 
-    return { habitStats, totalPoints };
+    const totalPoints = completedCheckIns.length * 10;
+    
+    // Calculate total time using actual habit durations
+    const totalMinutes = completedCheckIns.reduce((total, checkIn) => {
+      const habit = habits.find(h => h._id === checkIn.habitId);
+      const duration = habit?.metadata?.duration || 5;
+      return total + duration;
+    }, 0);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    const timeSpent = `${hours}h ${minutes}m`;
+    
+    // Calculate forest area (10 ft² per completed habit)
+    const forestArea = completedCheckIns.length * 10;
+    
+    // Calculate "past" metric (total completed habits)
+    const totalCompleted = completedCheckIns.length;
+
+    return { 
+      habitStats, 
+      totalPoints,
+      timeSpent,
+      forestArea,
+      totalCompleted
+    };
   }, [habits, allCheckIns]);
 
   const handleCheckIn = async (status: 'completed' | 'skipped' | 'late') => {
@@ -99,6 +140,8 @@ export default function HomeScreen({ userId, userName }: { userId: Id<"users">; 
     if (!newHabitTitle.trim()) return;
 
     try {
+      const duration = parseInt(habitDuration) || 5;
+      
       await createHabit({
         userId,
         title: newHabitTitle,
@@ -110,12 +153,14 @@ export default function HomeScreen({ userId, userName }: { userId: Id<"users">; 
         metadata: {
           color: '#FF6B35',
           icon: newHabitIcon,
-          tags: []
+          tags: [],
+          duration: duration
         }
       });
 
       setNewHabitTitle('');
       setNewHabitIcon('🧘');
+      setHabitDuration('5');
       setHasGoal(false);
       setGoalDate('');
       setGoalAmount('');
@@ -148,6 +193,40 @@ export default function HomeScreen({ userId, userName }: { userId: Id<"users">; 
     return 'Evening';
   };
 
+  const pickImage = async () => {
+    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    
+    if (!permissionResult.granted) {
+      Alert.alert('Permission Required', 'Please allow access to your photos to change your profile picture.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.5,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      const imageUri = result.assets[0].uri;
+      setProfileImage(imageUri);
+      
+      try {
+        // Update user profile with new avatar
+        await updateUser({
+          userId,
+          avatar: imageUri,
+        });
+        Alert.alert('Success', 'Profile picture updated!');
+        setShowProfileModal(false);
+      } catch (error) {
+        console.error('Error updating profile picture:', error);
+        Alert.alert('Error', 'Failed to update profile picture');
+      }
+    }
+  };
+
   return (
     <>
       <ScrollView style={styles.container}>
@@ -165,11 +244,18 @@ export default function HomeScreen({ userId, userName }: { userId: Id<"users">; 
           </View>
           <TouchableOpacity 
             style={styles.avatar}
-            onPress={() => setShowProgress(true)}
+            onPress={() => setShowProfileModal(true)}
           >
-            <Text style={styles.avatarText}>
-              {(userName || 'U').charAt(0).toUpperCase()}
-            </Text>
+            {user?.avatar || profileImage ? (
+              <Image 
+                source={{ uri: profileImage || user?.avatar }} 
+                style={styles.avatarImage}
+              />
+            ) : (
+              <Text style={styles.avatarText}>
+                {(userName || 'U').charAt(0).toUpperCase()}
+              </Text>
+            )}
           </TouchableOpacity>
         </View>
 
@@ -192,7 +278,10 @@ export default function HomeScreen({ userId, userName }: { userId: Id<"users">; 
             <Text style={styles.reminderSubtitle}>
               Never miss your morning routine!{'\n'}Set a reminder to stay on track.
             </Text>
-            <TouchableOpacity style={styles.setButton}>
+            <TouchableOpacity 
+              style={styles.setButton}
+              onPress={() => setShowReminderModal(true)}
+            >
               <Text style={styles.setButtonText}>Set Now</Text>
             </TouchableOpacity>
           </View>
@@ -209,10 +298,17 @@ export default function HomeScreen({ userId, userName }: { userId: Id<"users">; 
             </TouchableOpacity>
           </View>
 
-          {habits?.map((habit) => {
+          {habits?.map((habit, index) => {
             const checkIn = todayCheckIns?.find(ci => ci.habitId === habit._id);
             const isCompleted = checkIn?.status === 'completed';
             const streak = getStreak(habit._id);
+            
+            // Cycle through colors for habit icons
+            const iconColors = ['#FFEAA7', '#FFC4C4', '#A8E6CF', '#DDA0DD', '#FFB6A3'];
+            const iconBgColor = habit.metadata?.color || iconColors[index % iconColors.length];
+            
+            // Get duration from metadata, default to 5 if not set
+            const duration = habit.metadata?.duration || 5;
             
             return (
               <TouchableOpacity 
@@ -227,7 +323,7 @@ export default function HomeScreen({ userId, userName }: { userId: Id<"users">; 
                   <View style={[styles.checkbox, isCompleted && styles.checkboxCompleted]}>
                     {isCompleted && <Text style={styles.checkmark}>✓</Text>}
                   </View>
-                  <View style={styles.habitIconWrapper}>
+                  <View style={[styles.habitIconWrapper, { backgroundColor: iconBgColor }]}>
                     <Text style={styles.habitEmoji}>{habit.metadata?.icon || '📝'}</Text>
                   </View>
                   <View style={styles.habitInfo}>
@@ -241,7 +337,7 @@ export default function HomeScreen({ userId, userName }: { userId: Id<"users">; 
                   <View style={styles.timeCircle}>
                     <Text style={styles.timeIcon}>⏱</Text>
                   </View>
-                  <Text style={styles.timeText}>5 min</Text>
+                  <Text style={styles.timeText}>{duration} min</Text>
                 </View>
               </TouchableOpacity>
             );
@@ -323,8 +419,24 @@ export default function HomeScreen({ userId, userName }: { userId: Id<"users">; 
 
           <ScrollView style={styles.modalContent} showsVerticalScrollIndicator={false}>
             <View style={styles.iconCircle}>
-              <Text style={styles.iconLarge}>🧘</Text>
+              <Text style={styles.iconLarge}>{newHabitIcon}</Text>
             </View>
+
+            <Text style={styles.label}>Choose an icon</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.emojiPicker}>
+              {['🧘', '🥛', '🏃', '🏋️', '💧', '📖', '🛌', '🚶', '🍎', '☕', '💪', '🧠', '🎯', '✍️', '🎨'].map((emoji) => (
+                <TouchableOpacity
+                  key={emoji}
+                  style={[
+                    styles.emojiOption,
+                    newHabitIcon === emoji && styles.emojiOptionSelected
+                  ]}
+                  onPress={() => setNewHabitIcon(emoji)}
+                >
+                  <Text style={styles.emojiOptionText}>{emoji}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
 
             <Text style={styles.label}>Name your habit</Text>
             <TextInput
@@ -333,6 +445,16 @@ export default function HomeScreen({ userId, userName }: { userId: Id<"users">; 
               placeholderTextColor="#999"
               value={newHabitTitle}
               onChangeText={setNewHabitTitle}
+            />
+
+            <Text style={styles.label}>Duration (minutes)</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="5"
+              placeholderTextColor="#999"
+              value={habitDuration}
+              onChangeText={setHabitDuration}
+              keyboardType="numeric"
             />
 
             <Text style={styles.label}>Set a goal</Text>
@@ -475,16 +597,16 @@ export default function HomeScreen({ userId, userName }: { userId: Id<"users">; 
               
               <View style={styles.statsRow}>
                 <View style={styles.statItem}>
-                  <Text style={styles.statLabel}>Past</Text>
-                  <Text style={styles.statValue}>440 lb</Text>
+                  <Text style={styles.statLabel}>Completed</Text>
+                  <Text style={styles.statValue}>{progressStats?.totalCompleted || 0}</Text>
                 </View>
                 <View style={styles.statItem}>
                   <Text style={styles.statLabel}>Forest area</Text>
-                  <Text style={styles.statValue}>200 ft²</Text>
+                  <Text style={styles.statValue}>{progressStats?.forestArea || 0} ft²</Text>
                 </View>
                 <View style={styles.statItem}>
                   <Text style={styles.statLabel}>Time</Text>
-                  <Text style={styles.statValue}>7h 30m</Text>
+                  <Text style={styles.statValue}>{progressStats?.timeSpent || '0h 0m'}</Text>
                 </View>
               </View>
             </View>
@@ -492,7 +614,163 @@ export default function HomeScreen({ userId, userName }: { userId: Id<"users">; 
             <TouchableOpacity style={styles.shareButton}>
               <Text style={styles.shareButtonText}>Share Progress</Text>
             </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={styles.logoutButton}
+              onPress={() => {
+                setShowProgress(false);
+                onLogout();
+              }}
+            >
+              <Text style={styles.logoutButtonText}>Logout</Text>
+            </TouchableOpacity>
           </ScrollView>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={showReminderModal}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setShowReminderModal(false)}
+      >
+        <View style={styles.checkInOverlay}>
+          <View style={styles.checkInModal}>
+            <Text style={styles.checkInTitle}>Set Reminder</Text>
+            <Text style={styles.checkInSubtitle}>Choose a time for your daily reminder</Text>
+
+            <View style={{ marginBottom: 20 }}>
+              <Text style={styles.label}>Reminder Time</Text>
+              <TextInput
+                style={styles.input}
+                value={reminderTime}
+                onChangeText={setReminderTime}
+                placeholder="09:00"
+                placeholderTextColor="#999"
+              />
+            </View>
+
+            <Text style={styles.label}>Reminder Days</Text>
+            <View style={styles.daysRow}>
+              {[
+                { label: 'M', value: 1 },
+                { label: 'T', value: 2 },
+                { label: 'W', value: 3 },
+                { label: 'T', value: 4 },
+                { label: 'F', value: 5 },
+                { label: 'S', value: 6 },
+                { label: 'S', value: 0 }
+              ].map((day, idx) => (
+                <TouchableOpacity
+                  key={idx}
+                  style={[
+                    styles.dayButton,
+                    selectedDays.includes(day.value) && styles.dayButtonActive
+                  ]}
+                  onPress={() => toggleDay(day.value)}
+                >
+                  <Text style={[
+                    styles.dayButtonText,
+                    selectedDays.includes(day.value) && styles.dayButtonTextActive
+                  ]}>
+                    {day.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <TouchableOpacity
+              style={[styles.saveButton, { marginTop: 24 }]}
+              onPress={async () => {
+                if (!habits || habits.length === 0) {
+                  alert('Please create a habit first!');
+                  return;
+                }
+
+                try {
+                  // Create reminders for all active habits
+                  for (const habit of habits) {
+                    await createReminder({
+                      userId,
+                      habitId: habit._id,
+                      time: reminderTime,
+                      daysOfWeek: selectedDays,
+                    });
+                  }
+                  
+                  setShowReminderModal(false);
+                  alert('Reminders set successfully!');
+                } catch (error) {
+                  console.error('Error setting reminders:', error);
+                  alert('Failed to set reminders');
+                }
+              }}
+            >
+              <Text style={styles.saveButtonText}>Set Reminder</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={styles.checkInCancel}
+              onPress={() => setShowReminderModal(false)}
+            >
+              <Text style={styles.checkInCancelText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={showProfileModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowProfileModal(false)}
+      >
+        <View style={styles.checkInOverlay}>
+          <View style={styles.checkInModal}>
+            <Text style={styles.checkInTitle}>Profile Settings</Text>
+            
+            <View style={{ alignItems: 'center', marginVertical: 20 }}>
+              {user?.avatar || profileImage ? (
+                <Image 
+                  source={{ uri: profileImage || user?.avatar }} 
+                  style={styles.profileImageLarge}
+                />
+              ) : (
+                <View style={styles.profileImageLarge}>
+                  <Text style={styles.profileInitialLarge}>
+                    {(userName || 'U').charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+              )}
+              <Text style={{ fontSize: 20, fontWeight: 'bold', marginTop: 16, color: '#000' }}>
+                {userName || 'User'}
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              style={[styles.saveButton, { marginBottom: 12 }]}
+              onPress={pickImage}
+            >
+              <Text style={styles.saveButtonText}>Change Profile Picture</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.saveButton, { backgroundColor: '#4CAF50', marginBottom: 12 }]}
+              onPress={() => {
+                setShowProfileModal(false);
+                setShowProgress(true);
+              }}
+            >
+              <Text style={styles.saveButtonText}>View Progress</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={styles.checkInCancel}
+              onPress={() => setShowProfileModal(false)}
+            >
+              <Text style={styles.checkInCancelText}>Close</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </Modal>
     </>
@@ -505,8 +783,11 @@ const styles = StyleSheet.create({
   headerLeft: { flex: 1 },
   greeting: { fontSize: 32, fontWeight: 'bold', color: '#000' },
   date: { fontSize: 14, color: '#666', marginTop: 4 },
-  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFB4A8', justifyContent: 'center', alignItems: 'center' },
+  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFB4A8', justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
+  avatarImage: { width: 56, height: 56, borderRadius: 28 },
   avatarText: { fontSize: 22, fontWeight: 'bold', color: '#FFF' },
+  profileImageLarge: { width: 120, height: 120, borderRadius: 60, backgroundColor: '#FFB4A8', justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
+  profileInitialLarge: { fontSize: 48, fontWeight: 'bold', color: '#FFF' },
   calendar: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, marginTop: 24, marginBottom: 24 },
   dayContainer: { alignItems: 'center' },
   dayText: { fontSize: 13, color: '#666', marginBottom: 10, fontWeight: '500' },
@@ -531,8 +812,8 @@ const styles = StyleSheet.create({
   checkbox: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#FF6B35', marginRight: 16, justifyContent: 'center', alignItems: 'center', backgroundColor: 'transparent' },
   checkboxCompleted: { backgroundColor: '#FF6B35', borderColor: '#FF6B35' },
   checkmark: { color: '#FFF', fontSize: 14, fontWeight: 'bold' },
-  habitIconWrapper: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFF', justifyContent: 'center', alignItems: 'center', marginRight: 12, borderWidth: 1, borderColor: '#F0F0F0' },
-  habitEmoji: { fontSize: 24 },
+  habitIconWrapper: { width: 52, height: 52, borderRadius: 26, justifyContent: 'center', alignItems: 'center', marginRight: 14 },
+  habitEmoji: { fontSize: 28 },
   habitInfo: { flex: 1 },
   habitTitle: { fontSize: 16, fontWeight: '600', color: '#000', marginBottom: 4 },
   habitStreak: { fontSize: 13, color: '#999' },
@@ -563,6 +844,10 @@ const styles = StyleSheet.create({
   modalContent: { flex: 1, paddingHorizontal: 20 },
   iconCircle: { width: 140, height: 140, borderRadius: 70, backgroundColor: '#FFDDC9', justifyContent: 'center', alignItems: 'center', alignSelf: 'center', marginBottom: 32 },
   iconLarge: { fontSize: 64 },
+  emojiPicker: { marginBottom: 10, maxHeight: 70 },
+  emojiOption: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#F5F5F5', justifyContent: 'center', alignItems: 'center', marginRight: 12, borderWidth: 2, borderColor: 'transparent' },
+  emojiOptionSelected: { borderColor: '#FF6B35', backgroundColor: '#FFE5D9' },
+  emojiOptionText: { fontSize: 28 },
   label: { fontSize: 16, fontWeight: '600', color: '#000', marginBottom: 12, marginTop: 20 },
   input: { backgroundColor: '#FFF', borderRadius: 12, padding: 18, fontSize: 16, color: '#000', borderWidth: 1, borderColor: '#E8E8E8' },
   checkboxRow: { marginBottom: 12, paddingVertical: 4 },
@@ -597,6 +882,8 @@ const styles = StyleSheet.create({
   statItem: { flex: 1, alignItems: 'center' },
   statLabel: { fontSize: 12, color: '#999', marginBottom: 8 },
   statValue: { fontSize: 15, fontWeight: '600', color: '#000' },
-  shareButton: { backgroundColor: '#FF6B35', borderRadius: 28, padding: 20, alignItems: 'center', marginBottom: 40 },
+  shareButton: { backgroundColor: '#FF6B35', borderRadius: 28, padding: 20, alignItems: 'center', marginBottom: 16 },
   shareButtonText: { color: '#FFF', fontSize: 16, fontWeight: '600' },
+  logoutButton: { backgroundColor: '#F5F5F5', borderRadius: 28, padding: 20, alignItems: 'center', marginBottom: 40, borderWidth: 1, borderColor: '#E0E0E0' },
+  logoutButtonText: { color: '#666', fontSize: 16, fontWeight: '600' },
 });

@@ -13,12 +13,6 @@ import type {
   FilterApi,
   FunctionReference,
 } from "convex/server";
-import type * as analytics from "../analytics.js";
-import type * as auth from "../auth.js";
-import type * as checkIns from "../checkIns.js";
-import type * as habits from "../habits.js";
-import type * as reminders from "../reminders.js";
-import type * as streaks from "../streaks.js";
 
 /**
  * A utility for referencing Convex functions in your app's API.
@@ -28,14 +22,7 @@ import type * as streaks from "../streaks.js";
  * const myFunctionReference = api.myModule.myFunction;
  * ```
  */
-declare const fullApi: ApiFromModules<{
-  analytics: typeof analytics;
-  auth: typeof auth;
-  checkIns: typeof checkIns;
-  habits: typeof habits;
-  reminders: typeof reminders;
-  streaks: typeof streaks;
-}>;
+declare const fullApi: ApiFromModules<{}>;
 export declare const api: FilterApi<
   typeof fullApi,
   FunctionReference<any, "public">

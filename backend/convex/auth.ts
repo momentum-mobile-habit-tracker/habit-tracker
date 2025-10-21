@@ -1,6 +1,11 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 
+/**
+ * Authentication Functions
+ * Handles user registration and login with password hashing
+ */
+
 // Simple hash function (for demo purposes - in production use proper authentication)
 async function hashPassword(password: string): Promise<string> {
   // This is a simple hash - in production, consider using Convex Auth
@@ -18,6 +23,10 @@ async function verifyPassword(password: string, hash: string): Promise<boolean> 
 
 const JWT_SECRET = process.env.JWT_SECRET || "momentum-app-secret-key-2024";
 
+/**
+ * Register a new user
+ * Creates a new user account with hashed password
+ */
 export const register = mutation({
   args: {
     email: v.string(),
@@ -27,6 +36,7 @@ export const register = mutation({
     avatar: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    // Check if user already exists
     const existingUser = await ctx.db
       .query("users")
       .withIndex("by_email", (q) => q.eq("email", args.email))
@@ -36,6 +46,7 @@ export const register = mutation({
       throw new Error("User with this email already exists");
     }
 
+    // Hash the password before storing
     const passwordHash = await hashPassword(args.password);
 
     const now = Date.now();
@@ -71,12 +82,17 @@ export const register = mutation({
   },
 });
 
+/**
+ * Login existing user
+ * Verifies credentials and returns user session
+ */
 export const login = mutation({
   args: {
     email: v.string(),
     password: v.string(),
   },
   handler: async (ctx, args) => {
+    // Find user by email
     const user = await ctx.db
       .query("users")
       .withIndex("by_email", (q) => q.eq("email", args.email))
@@ -86,21 +102,25 @@ export const login = mutation({
       throw new Error("Invalid email or password");
     }
 
+    // Check if user has a password (shouldn't happen now, but good to check)
     if (!user.passwordHash) {
       throw new Error("This account was created without a password. Please contact support.");
     }
 
+    // Verify password
     const isValidPassword = await verifyPassword(args.password, user.passwordHash);
     if (!isValidPassword) {
       throw new Error("Invalid email or password");
     }
 
+    // Update last login time
     const now = Date.now();
     await ctx.db.patch(user._id, {
       lastLoginAt: now,
       updatedAt: now,
     });
 
+    // Generate session token
     const token = `${user._id}-${Date.now()}`;
 
     return {
@@ -117,41 +137,10 @@ export const login = mutation({
   },
 });
 
-export const createUser = mutation({
-  args: {
-    email: v.string(),
-    name: v.string(),
-    timezone: v.string(),
-    avatar: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const existingUser = await ctx.db
-      .query("users")
-      .withIndex("by_email", (q) => q.eq("email", args.email))
-      .first();
-
-    if (existingUser) {
-      throw new Error("User with this email already exists");
-    }
-
-    const now = Date.now();
-    return await ctx.db.insert("users", {
-      email: args.email,
-      name: args.name,
-      passwordHash: undefined,
-      timezone: args.timezone,
-      avatar: args.avatar,
-      preferences: {
-        theme: "light",
-        notifications: true,
-        language: "en",
-      },
-      createdAt: now,
-      updatedAt: now,
-    });
-  },
-});
-
+/**
+ * Get user by email
+ * Query helper for finding users
+ */
 export const getUserByEmail = query({
   args: { email: v.string() },
   handler: async (ctx, args) => {
@@ -162,6 +151,10 @@ export const getUserByEmail = query({
   },
 });
 
+/**
+ * Get user by ID
+ * Query helper for fetching user details
+ */
 export const getUser = query({
   args: { userId: v.id("users") },
   handler: async (ctx, args) => {
